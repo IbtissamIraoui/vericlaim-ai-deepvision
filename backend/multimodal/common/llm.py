@@ -12,6 +12,7 @@ from __future__ import annotations
 from backend.multimodal.common.env import getenv
 import asyncio
 import base64
+import logging
 from typing import Any, TypeVar
 
 from pydantic import BaseModel
@@ -55,6 +56,32 @@ def _price(model_env_prefix: str) -> tuple[float, float] | None:
         return None
 
 
+AUDIO_MODEL_VAR = "OPENAI_MODEL_AUDIO"
+# legacy name used by the core provider settings; accepted as an alias
+AUDIO_MODEL_ALIAS = "OPENAI_TRANSCRIPTION_MODEL"
+_alias_conflict_reported = False
+
+
+def audio_model() -> str | None:
+    """Single source of truth for the transcription model.
+
+    ``OPENAI_MODEL_AUDIO`` is the canonical name (like OPENAI_MODEL_VISION);
+    ``OPENAI_TRANSCRIPTION_MODEL`` is accepted for backward compatibility.
+    When both are set with different values, the canonical one wins.
+    Only an explicit value counts: there is no default model, so audio stays
+    disabled unless configured (no paid call by accident).
+    """
+    global _alias_conflict_reported
+    primary = (getenv(AUDIO_MODEL_VAR) or "").strip()
+    alias = (getenv(AUDIO_MODEL_ALIAS) or "").strip()
+    if primary and alias and primary != alias and not _alias_conflict_reported:
+        _alias_conflict_reported = True
+        logging.getLogger(__name__).warning(
+            "%s and %s differ; using %s=%s", AUDIO_MODEL_VAR, AUDIO_MODEL_ALIAS, AUDIO_MODEL_VAR, primary
+        )
+    return primary or alias or None
+
+
 def model_var(role: str = "VISION") -> str:
     """Env variable naming the model the core OpenAI provider really calls for `role`.
 
@@ -65,12 +92,19 @@ def model_var(role: str = "VISION") -> str:
 
 def model_name(role: str = "VISION") -> str | None:
     """Model id used for `role` when the LLM path is enabled, else None (ids are config, not secrets)."""
-    return (getenv(model_var(role)) or None) if llm_configured(role) else None
+    return _configured_model(role) if llm_configured(role) else None
+
+
+def _configured_model(role: str) -> str | None:
+    """Model id set for `role` (audio accepts its legacy alias), configured or not."""
+    if role == "AUDIO":
+        return audio_model()
+    return getenv(model_var(role)) or None
 
 
 def llm_configured(role: str = "VISION") -> bool:
     enabled = str(getenv("DEEPVISION_AI_ENABLED", "false")).lower() in {"1", "true", "yes", "on"}
-    return enabled and bool(getenv("OPENAI_API_KEY")) and bool(getenv(model_var(role)))
+    return enabled and bool(getenv("OPENAI_API_KEY")) and bool(_configured_model(role))
 
 
 def image_part(png_bytes: bytes, detail: str = "high") -> dict[str, Any]:

@@ -22,7 +22,7 @@ def _no_llm(monkeypatch):
     after each test, so nothing leaks into the core test suite.
     """
     for var in ("OPENAI_API_KEY", "LLM_API_KEY", "OPENAI_MODEL_VISION", "OPENAI_MODEL_DOCUMENT", "OPENAI_MODEL_FAST",
-                "OPENAI_MODEL_AUDIO"):
+                "OPENAI_MODEL_AUDIO", "OPENAI_TRANSCRIPTION_MODEL"):
         monkeypatch.setenv(var, "")
     monkeypatch.setenv("MM_VLM_CACHE", "0")
     monkeypatch.setenv("MM_AUDIO_CACHE", "0")

@@ -1,122 +1,77 @@
-# VeriClaim Hackathon
+# VeriClaim AI — DeepVision
 
-VeriClaim est un prototype de tri et d'arbitrage de sinistres d'assurance. Le systeme recoit un dossier de sinistre automobile et produit une decision traceable, un score de risque de fraude et un projet de lettre.
+**Instruction traçable des sinistres automobiles par agents d'IA multimodaux.** Chaque décision ne s'appuie que sur des preuves extraites des pièces du dossier (photos, devis, déclaration vocale), et chaque preuve est citée jusqu'à sa source.
 
-Ce depot est le kit de depart des equipes. Il contient le sujet, le perimetre recommande, les contrats d'echange, un dossier de demonstration et la grille d'evaluation.
+Projet réalisé pour l'**AXA HackShield Graduate Hackathon 2026**, track Data & AI (décembre 2026), sur données synthétiques uniquement.
 
-## Demarrage rapide
+![Vue d'ensemble](docs/screenshots/vue-ensemble.jpg)
 
-1. Lire [BRIEF.md](BRIEF.md), puis choisir un niveau d'ambition.
-2. Prendre connaissance du contrat [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json).
-3. Executer la chaine sur [data/sample-claim](data/sample-claim/).
-4. Mesurer le resultat avec [EVALUATION.md](EVALUATION.md).
-5. Pour noter les equipes, suivre [EVALUATOR_GUIDE.md](EVALUATOR_GUIDE.md).
-6. Completer [SUBMISSION.md](SUBMISSION.md) avant la soutenance.
-7. Pour le workflow des branches et les acces directs, suivre [COLLABORATION.md](COLLABORATION.md).
-8. Pour les resultats et metriques a fournir, suivre [RESULTS_EXPECTATIONS.md](RESULTS_EXPECTATIONS.md).
+## Ce que fait le système
 
-## Travail demande aux equipes
+1. **Déclaration** : formulaire et pièces téléversées (photo, devis PDF ou scanné, message vocal), vérifiées à l'entrée (signature, taille, SHA-256, SVG nettoyé puis rasterisé).
+2. **Agents spécialisés en parallèle** (LangGraph) :
+   - **Vision** : localisation du dommage par OpenCV, pièce nommée par un modèle de vision, côté retenu seulement si 3 votes sur 3 sont unanimes ;
+   - **Documents** : texte, PDF et scans par OCR local (RapidOCR), extraction des champs métier avec leur provenance ;
+   - **Audio** : transcription horodatée ; date et montant cités à l'instant où ils sont dits (aucune analyse d'émotion ou de mensonge) ;
+   - **Formulaire** : normalisation de la déclaration.
+3. **EvidenceStore** : preuves validées, citables par identifiant (`fichier#localisateur`), relations « soutient / contredit ».
+4. **Contrat, fraude, cohérence** : clauses retrouvées et citées, signaux de risque expliqués (jamais présentés comme une fraude établie), contradictions entre pièces.
+5. **Arbitre déterministe et pare-feu de citations** : une citation absente de l'EvidenceStore renvoie le dossier en revue humaine.
+6. **Revue humaine** : le gestionnaire confirme, modifie ou demande des pièces ; le jeton de revue reste côté serveur.
 
-Construire un prototype qui transforme un dossier de sinistre automobile en decision exploitable et verifiable.
+## Captures
 
-Le prototype doit au minimum :
+| Graphe des preuves (revue fraude) | Revue humaine |
+|---|---|
+| ![Graphe des preuves](docs/screenshots/graphe-des-preuves.jpg) | ![Revue humaine](docs/screenshots/revue-humaine.jpg) |
+| **Centre multi-agents** | **Laboratoire OCR** |
+| ![Centre multi-agents](docs/screenshots/centre-multi-agents.jpg) | ![Laboratoire OCR](docs/screenshots/lab-ocr.jpg) |
 
-- recevoir et valider un dossier de sinistre ;
-- analyser au moins deux modalites, par exemple formulaire + image ou formulaire + document ;
-- produire des conclusions structurees dans l'EvidenceStore ;
-- rechercher les clauses pertinentes du contrat et citer les preuves utilisees ;
-- calculer un score de risque de fraude avec des signaux explicables ;
-- prendre une decision ou orienter le dossier vers une revue humaine ;
-- gerer au moins un fichier manquant, une information contradictoire ou une sortie invalide ;
-- fournir une demonstration, des tests et des mesures ;
-- documenter les choix techniques, les limites, la latence et le cout estime.
+Mode clair :
 
-Les equipes peuvent choisir le niveau de base, intermediaire ou avance decrit dans [BRIEF.md](BRIEF.md). Elles doivent privilegier une chaine complete et mesuree plutot qu'une couverture superficielle de toutes les modalites.
+![Mode clair](docs/screenshots/mode-clair.jpg)
 
-## Dataset principal recommande
+## Résultats mesurés
 
-Le projet recommande **VehiDE** pour l'analyse des dommages automobiles. Il contient environ 13 945 photos haute resolution et plus de 32 000 instances annotees. La page du dataset indique une licence Apache 2.0. Les instructions de telechargement reproductibles sont dans [data/vehide/README.md](data/vehide/README.md).
+- **4 dossiers officiels** : décisions, routage et citations conformes à 100 % (évaluation recalculée en direct ; 4 dossiers ne prouvent pas la généralisation).
+- **Tests** : 165 tests backend (pytest, version d'intégration du 11/12/2026) et 60 tests de bout en bout Playwright (desktop et mobile) sur la version finale.
+- **Audit QA et sécurité indépendant** : architecture, 10 interfaces, sécurité (OWASP), 17 anomalies classées et scénarios de concurrence rejouables — voir [docs/multimodal/audit-qa](docs/multimodal/audit-qa/README.md).
 
-Les images ne sont pas incluses dans GitHub en raison de leur taille ; chaque equipe les telecharge localement.
+## Stack
 
-Le pack de cas synthetiques inclut aussi des declarations, polices, clauses de contrat et resultats attendus pour tester le flux complet : [data/synthetic-dataset/README.md](data/synthetic-dataset/README.md).
+Python 3.12, FastAPI, LangGraph, MongoDB 8, Pydantic · OpenCV, RapidOCR, modèles OpenAI (vision, transcription) · Next.js 16, React, TypeScript, Tailwind CSS 4, TanStack Query, React Flow · Playwright, pytest.
 
+## Lancer le projet
 
-
-## Principes non negociables
-
-- Les donnees de demonstration sont synthetiques : ne jamais deposer de donnees personnelles reelles.
-- L'arbitre ne lit que l'EvidenceStore, jamais les pieces brutes.
-- Toute affirmation de decision doit citer un `evidence_id` existant.
-- Une sortie invalide doit etre rejetee explicitement et rester observable.
-- Les secrets restent dans un fichier `.env` local et ne sont jamais commites.
-
-## Structure
-
-```text
-BRIEF.md                 Sujet et objectifs
-ARCHITECTURE.md          Architecture cible et flux de demo
-DATASETS.md              Donnees autorisees et regles de confidentialite
-EVALUATION.md            Mesures et grille de notation
-SUBMISSION.md            Checklist de rendu des equipes
-EVALUATOR_GUIDE.md       Procedure de notation commune
-contracts/               Contrats JSON de l'interface entre agents
-data/sample-claim/       Dossier synthetique de demonstration
-data/synthetic-dataset/  Cas, polices et contrat synthetiques
-data/vehide/             Instructions pour le dataset image principal
-```
-
-## Services optionnels
-
-Une implementation locale est acceptable. Les services suivants sont facultatifs : un fournisseur LLM, Supabase pour la persistance et Langfuse pour la tracabilite. Les equipes doivent documenter leurs choix et les limites de leur prototype.
-
-## Lancement DeepVision avec MongoDB
-
-Prérequis : Python 3.12 et Docker Desktop. Copier `.env.example` vers `.env` uniquement pour une configuration locale privée ; ne jamais commiter `.env`.
+Prérequis : Python 3.12, Node.js, Docker.
 
 ```powershell
 docker compose up -d mongodb
-.\.venv\Scripts\python.exe -m pip install -e ".[test]"
-.\.venv\Scripts\python.exe -m uvicorn backend.api.main:app --reload
+python -m venv .venv
+.venv\Scripts\pip install -e ".[test]"
+copy .env.example .env          # renseigner REVIEW_API_TOKEN (et les clés OpenAI si besoin)
+.venv\Scripts\uvicorn backend.api.main:app --port 8000
 ```
 
-Configuration locale par défaut : `mongodb://localhost:27017`, base `deepvision`. MongoDB Compass peut utiliser la même URI. Pour Atlas, remplacer uniquement `MONGODB_URI` dans `.env`; les identifiants ne doivent jamais apparaître dans Git.
-
-Le frontend Vite local est autorisé par défaut depuis `http://localhost:5173` et `http://127.0.0.1:5173`. Pour une autre origine, définir exactement `CORS_ALLOWED_ORIGINS` (liste séparée par des virgules). Les routes de revue exigent `x-review-token` et `x-reviewer-id`; le `reviewer_id` du corps doit correspondre à l’en-tête authentifié.
-
-La base du Compose est publiée uniquement sur `127.0.0.1`. Les pièces brutes ne sont pas stockées dans MongoDB. Arrêt du service :
-
-```powershell
-docker compose down
-```
-
-## OpenAI — test minimal
-
-La configuration privée est lue depuis `.env`. L’endpoint est fixé à `https://api.openai.com/v1`; ne jamais écrire ni afficher `OPENAI_API_KEY`. Après installation des dépendances, un seul appel économique et structuré peut valider l’intégration :
-
-```powershell
-.\.venv\Scripts\python.exe scripts\openai_smoke_test.py
-```
-
-Le routage, les budgets et les limites sont documentés dans [docs/OPENAI_INTEGRATION.md](docs/OPENAI_INTEGRATION.md). Aucun benchmark massif n’est lancé par cette commande.
-
-## État du Sprint 4
-
-Le flux est orchestré par LangGraph : analyse, RAG contractuel, fraude, cohérence, Blind Arbiter, validation du schéma AXA, Citation Firewall et persistance MongoDB. Dossiers, uploads sécurisés, traitement, statut, EvidenceStore, événements, résultats, relations, fraude, clauses, décision, lettre, revue humaine, historique, artefacts et métriques sont opérationnels. Aucune route publiée ne reste volontairement en HTTP 501.
-
-Les agents Formulaire, Document et Vision sont intégrés au graphe. Les pièces uploadées sont résolues depuis leurs métadonnées MongoDB avec contrôle du dossier, du chemin, de la taille et du SHA-256 avant analyse. Audio reste prévu mais non disponible.
-
-Lancement du frontend :
+Dans un second terminal :
 
 ```powershell
 cd frontend
 npm ci
-$env:VERICLAIM_API_URL="http://127.0.0.1:8000"
-npm run dev
+# frontend/.env.local : REVIEW_API_TOKEN=<même valeur que dans .env>
+npm run build
+npm run start -- -p 3001
 ```
 
-Le dashboard est disponible sur `http://localhost:3000`. Les polices utilisent des fallbacks système et ne nécessitent aucun accès à Google Fonts.
+Puis ouvrir http://localhost:3001 (le proxy de revue n'accepte que le port 3001 par défaut, voir `REVIEW_ALLOWED_HOSTS`). Sans clé OpenAI, les agents s'abstiennent proprement au lieu d'inventer.
 
-## Licence des donnees
+## Équipe et contributions
 
-Chaque equipe doit verifier la licence des jeux de donnees externes utilises et l'indiquer dans sa presentation. Le dossier `data/sample-claim` est synthetique et fourni uniquement pour la demonstration.
+- **Ibtissam Iraoui** : agents multimodaux (vision, OCR et documents, audio), interface Next.js (10 interfaces, thèmes, graphe des preuves, revue humaine), tests Playwright, audit QA et sécurité.
+- **Douaa** : cœur de décision (EvidenceStore, contrat, fraude, cohérence, arbitre), API, persistance MongoDB et intégration finale.
+
+Le sujet, le contrat EvidenceStore et les données synthétiques viennent du kit du hackathon : voir [HACKATHON_KIT.md](HACKATHON_KIT.md).
+
+## Avertissement
+
+Prototype de recherche sur données synthétiques : aucune décision d'assurance réelle, aucune donnée personnelle. Un indicateur de risque n'est jamais une preuve de fraude. Photo du scanner : Hyundai Motor Group (Pexels, licence gratuite), dégâts ajoutés pour l'illustration.
