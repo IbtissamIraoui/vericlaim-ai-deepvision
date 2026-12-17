@@ -73,8 +73,8 @@ def capabilities() -> Capabilities:
         openai_vision=llm.llm_configured("VISION"),
         openai_document=llm.llm_configured("DOCUMENT"),
         # model ids are configuration, not secrets
-        vision_model=getenv("OPENAI_MODEL_VISION") or None if llm.llm_configured("VISION") else None,
-        document_model=getenv("OPENAI_MODEL_DOCUMENT") or None if llm.llm_configured("DOCUMENT") else None,
+        vision_model=llm.model_name("VISION"),
+        document_model=llm.model_name("DOCUMENT"),
         vlm_votes=int(getenv("MM_VLM_VOTES", "3")),
         rapidocr=rapidocr_available(),
         openai_audio=audio_configured(),

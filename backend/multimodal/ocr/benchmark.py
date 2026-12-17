@@ -252,12 +252,13 @@ def _p95(xs: list[float]) -> float:
 def run(with_openai: bool, limit: int | None, corpus: Path = CORPUS, tag: str = "") -> dict[str, Any]:
     from backend.multimodal.contracts import ClaimFile, Usage
     from backend.multimodal.document.agent import analyze_document
+    from backend.multimodal.common import llm
     from backend.multimodal.ocr import engines
 
     manifest = json.loads((corpus / "manifest.json").read_text(encoding="utf-8"))
     pages = manifest["pages"][: limit or None]
     if not with_openai:  # OCR-only: the LLM fallback must not run
-        os.environ["OPENAI_MODEL_DOCUMENT"] = ""
+        os.environ[llm.model_var("DOCUMENT")] = ""
     engines._rapidocr()  # model load outside the timed loop (reported separately)
     rows = []
     for p in pages:
@@ -297,7 +298,7 @@ def run(with_openai: bool, limit: int | None, corpus: Path = CORPUS, tag: str = 
     report = {
         "benchmark": "ocr-router", "mode": "router+openai" if with_openai else "ocr-only",
         "engine": "rapidocr-onnxruntime (PP-OCRv4 ch det/rec, ONNX, CPU)",
-        "openai_model": getenv("OPENAI_MODEL_DOCUMENT") or None,
+        "openai_model": llm.model_name("DOCUMENT"),
         "corpus": {"seed": manifest["seed"], "documents": manifest["n_documents"], "pages": len(pages),
                    "synthetic": True, "personal_data": False},
         "machine": {"cpu_count": os.cpu_count()},

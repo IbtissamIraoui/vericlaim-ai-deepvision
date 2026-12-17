@@ -178,7 +178,9 @@ def test_sniff_uses_content_not_extension(data, suffix, kind):
 
 
 def test_invalid_evidence_is_rejected_by_finalize():
-    bad = Evidence.model_construct(evidence_id="EV_BAD", source_type="image", source_ref="x#y", claim="c", confidence=2.0, attributes={})
+    # model_copy skips validation like model_construct, but keeps source_type typed (no serializer warning)
+    valid = Evidence(evidence_id="ev-ok", source_type="image", source_ref="x#y", claim="c", confidence=0.5)
+    bad = valid.model_copy(update={"evidence_id": "EV_BAD", "confidence": 2.0})
     rep = finalize("vision", "t", "X", [bad], [], Usage(), time.perf_counter())
     assert not rep.result.evidences and rep.result.status == "failure"
 
@@ -193,3 +195,17 @@ def test_test_suite_cannot_reach_a_paid_api():
     from backend.multimodal.common import llm
 
     assert not llm.llm_configured("VISION") and not llm.llm_configured("DOCUMENT")
+
+
+def test_document_model_shown_is_the_one_the_provider_calls(monkeypatch):
+    """The document fallback goes through STRUCTURED_EXTRACTION, routed to OPENAI_MODEL_FAST."""
+    from backend.multimodal.common import llm
+
+    monkeypatch.setenv("DEEPVISION_AI_ENABLED", "true")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key-not-real")
+    monkeypatch.setenv("OPENAI_MODEL_FAST", "model-fast")
+    monkeypatch.setenv("OPENAI_MODEL_DOCUMENT", "model-unused")
+    assert llm.model_var("DOCUMENT") == "OPENAI_MODEL_FAST"
+    assert llm.model_name("DOCUMENT") == "model-fast"
+    monkeypatch.setenv("OPENAI_MODEL_FAST", "")
+    assert llm.model_name("DOCUMENT") is None

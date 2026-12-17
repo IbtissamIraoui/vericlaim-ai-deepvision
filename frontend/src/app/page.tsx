@@ -259,12 +259,12 @@ export default function DashboardPage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-12 [&>*]:min-w-0">
         <Card
-          className="lg:col-span-8"
+          className="order-2 lg:col-span-12"
           title="Derniers dossiers"
           icon={ScanText}
           aside={<Link href="/claims" className="text-evidence hover:underline">Tous les dossiers</Link>}
           bodyClassName="p-0"
-          delay={2}
+          delay={5}
         >
           {coreDown || d.claims.isError ? (
             <div className="p-5"><Waiting>Les dossiers apparaîtront ici dès que l&apos;API de décision sera connectée.</Waiting></div>
@@ -307,8 +307,8 @@ export default function DashboardPage() {
           )}
         </Card>
 
-        <div className="space-y-6 lg:col-span-4">
-          <Card title="4 agents d'analyse en direct" icon={RadioTower} delay={3} bodyClassName="p-0">
+        <div className="order-1 grid gap-6 md:grid-cols-3 lg:col-span-12 [&>*]:min-w-0">
+          <Card title="4 agents d'analyse en direct" icon={RadioTower} delay={2} bodyClassName="p-0">
             <ul className="divide-y divide-line">
               {agents.map((a) => (
                 <li key={a.role} className="flex items-center justify-between gap-3 px-5 py-3">
@@ -324,7 +324,7 @@ export default function DashboardPage() {
             </ul>
           </Card>
 
-          <Card title="État des services" delay={4} bodyClassName="p-0">
+          <Card title="État des services" delay={3} bodyClassName="p-0">
             <ul className="divide-y divide-line">
               <StatusRow
                 name="API de décision"
@@ -353,7 +353,7 @@ export default function DashboardPage() {
             </ul>
           </Card>
 
-          <Card title="En attente d'un gestionnaire" aside={<Link href="/review" className="text-evidence hover:underline">Ouvrir la file</Link>} delay={5}>
+          <Card title="En attente d'un gestionnaire" aside={<Link href="/review" className="text-evidence hover:underline">Ouvrir la file</Link>} delay={4}>
             {coreDown || d.queue.isError ? (
               <Waiting>La file de revue s&apos;affichera avec l&apos;API de décision.</Waiting>
             ) : queue.length === 0 ? (
