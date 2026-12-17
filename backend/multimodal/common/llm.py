@@ -55,12 +55,22 @@ def _price(model_env_prefix: str) -> tuple[float, float] | None:
         return None
 
 
+def model_var(role: str = "VISION") -> str:
+    """Env variable naming the model the core OpenAI provider really calls for `role`.
+
+    DOCUMENT goes through OpenAITask.STRUCTURED_EXTRACTION, routed to OPENAI_MODEL_FAST.
+    """
+    return {"VISION": "OPENAI_MODEL_VISION", "DOCUMENT": "OPENAI_MODEL_FAST"}.get(role, f"OPENAI_MODEL_{role}")
+
+
+def model_name(role: str = "VISION") -> str | None:
+    """Model id used for `role` when the LLM path is enabled, else None (ids are config, not secrets)."""
+    return (getenv(model_var(role)) or None) if llm_configured(role) else None
+
+
 def llm_configured(role: str = "VISION") -> bool:
     enabled = str(getenv("DEEPVISION_AI_ENABLED", "false")).lower() in {"1", "true", "yes", "on"}
-    model_var = {"VISION": "OPENAI_MODEL_VISION", "DOCUMENT": "OPENAI_MODEL_FAST"}.get(
-        role, f"OPENAI_MODEL_{role}"
-    )
-    return enabled and bool(getenv("OPENAI_API_KEY")) and bool(getenv(model_var))
+    return enabled and bool(getenv("OPENAI_API_KEY")) and bool(getenv(model_var(role)))
 
 
 def image_part(png_bytes: bytes, detail: str = "high") -> dict[str, Any]:

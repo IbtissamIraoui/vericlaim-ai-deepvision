@@ -40,12 +40,13 @@ export function Hero({
           <h1 className="mt-3 text-[2rem] font-semibold leading-[1.1] tracking-[-0.015em] text-white sm:text-[2.5rem]">{title}</h1>
           {intro && <p className="mt-3 max-w-2xl text-[0.95rem] leading-relaxed text-white/80">{intro}</p>}
           {actions && <div className="mt-5 flex flex-wrap gap-3">{actions}</div>}
+          {/* auto-fit: tiles wrap to a new row instead of squeezing long values ("RapidOCR local") */}
           {metrics && metrics.length > 0 && (
-            <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <dl className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">
               {metrics.map((m) => (
-                <div key={m.label} className="rounded-[12px] border border-white/15 bg-white/[0.08] px-3 py-2.5 backdrop-blur-sm">
-                  <dt className="font-mono text-[0.62rem] uppercase tracking-[0.12em] text-white/65">{m.label}</dt>
-                  <dd className="mt-1 font-[family-name:var(--font-display)] text-[1.35rem] font-bold leading-none tabular-nums text-white">{m.value}</dd>
+                <div key={m.label} className="min-w-0 rounded-[12px] border border-white/15 bg-white/[0.08] px-3 py-2.5 backdrop-blur-sm">
+                  <dt className="truncate font-mono text-[0.62rem] uppercase tracking-[0.12em] text-white/65">{m.label}</dt>
+                  <dd className="mt-1 break-words font-[family-name:var(--font-display)] text-[1.35rem] font-bold leading-tight tabular-nums text-white">{m.value}</dd>
                   {m.hint && <dd className="mt-1 text-[0.7rem] text-white/65">{m.hint}</dd>}
                 </div>
               ))}
